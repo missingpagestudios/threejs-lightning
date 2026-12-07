@@ -10,7 +10,7 @@ import { buildBolt, boltMesh, strokeTimeline } from './bolt.js';
 import { createFlash } from './flash.js';
 import { createImpact } from './impact.js';
 import { createCrack } from './crack.js';
-import { thunder, renderThunderWav } from './thunder.js';
+import { thunder, renderThunderWav, loadThunder } from './thunder.js';
 
 export const LAYERS = ['bolt', 'sky flash', 'glow', 'sparks', 'road crack', 'wet reflection', 'thunder'];
 
@@ -51,9 +51,14 @@ export function createLightning({ scene, camera, renderer, strikePoint, station,
   }
 
   // ---- live audio (needs a click: browsers block sound until the user interacts) ----
-  let audio = null;
+  // ?thunder=sounds/my-thunder.wav plays your own recording instead of the generated one.
+  let audio = null, sample = null;
   if (on(7) && !params?.has('capture')) {
-    addEventListener('pointerdown', () => { audio ??= new AudioContext(); }, { once: true });
+    addEventListener('pointerdown', async () => {
+      audio ??= new AudioContext();
+      const url = params.get('thunder');
+      if (url) sample = await loadThunder(audio, url).catch(() => null);
+    }, { once: true });
   }
 
   const shakeOff = new THREE.Vector3();
@@ -123,7 +128,7 @@ export function createLightning({ scene, camera, renderer, strikePoint, station,
         if (on(7) && !s.thundered && t >= s.tl.contact + s.distance / 343) {
           s.thundered = true;
           shake = Math.max(shake, s.near ? 1 : 0.35);
-          if (audio) thunder(audio, audio.currentTime, s.distance, s.near ? 1 : 0.8);
+          if (audio) thunder(audio, audio.currentTime, s.distance, s.near ? 1 : 0.8, sample);
         }
         if (s.tl.done(t)) {
           scene.remove(s.mesh); s.mesh.geometry.dispose(); s.mesh.material.dispose();

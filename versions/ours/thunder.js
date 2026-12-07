@@ -4,8 +4,9 @@
 // rumbles three seconds later. Built from filtered noise, no audio files.
 
 /** Schedule one thunder clap on an AudioContext (live or offline). */
-export function thunder(ctx, when, distance, power = 1) {
+export function thunder(ctx, when, distance, power = 1, sample = null) {
   const near = distance < 150;
+  if (sample) return playSample(ctx, when, distance, power, sample);
   const dur = near ? 5.5 : 6.5;
   const sr = ctx.sampleRate;
   const len = Math.floor(dur * sr);
@@ -72,4 +73,23 @@ function wavBase64(abuf) {
   const u8 = new Uint8Array(bytes.buffer);
   for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode(...u8.subarray(i, i + 0x8000));
   return btoa(bin);
+}
+
+/** Play your own thunder recording instead of the generated one (same distance filtering). */
+function playSample(ctx, when, distance, power, buffer) {
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  const lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.value = distance < 150 ? 12000 : Math.max(300, 2400 - distance * 1.2);
+  const g = ctx.createGain();
+  g.gain.value = power * (distance < 150 ? 1 : Math.max(0.3, 1 - distance / 2500));
+  src.connect(lp).connect(g).connect(ctx.destination);
+  src.start(when);
+}
+
+/** Load a thunder file (wav/mp3/ogg) for use with thunder(..., sample). */
+export async function loadThunder(ctx, url) {
+  const res = await fetch(url);
+  return ctx.decodeAudioData(await res.arrayBuffer());
 }

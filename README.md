@@ -25,6 +25,8 @@ npx http-server -c-1 .
 
 Open `http://localhost:8080/?v=ours`. Click once to turn the thunder on (browsers block sound until you interact).
 
+**Thunder sound.** The repo ships with generated thunder (filtered noise, no files) so it runs with nothing else. It's a placeholder: for a real game, drop in a recorded thunder file you have the rights to and pass it as `?thunder=sounds/your-thunder.wav` (or call `loadThunder()` + `thunder(..., sample)` yourself). The distance delay and filtering still apply. The thunder in our video is a licensed library sound and is not included here.
+
 - `?L=1` to `?L=7` turns on layers 1 through L.
 - `?cam=street`, `?cam=close` or `?cam=hero` picks the camera.
 - `?v=raw-opus`, `raw-fable`, `raw-neon` and `raw-gpt` load four AI models' untouched first tries at the same prompt (`PROMPT.md`), for comparison.
