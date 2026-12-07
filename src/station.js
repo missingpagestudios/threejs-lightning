@@ -40,8 +40,16 @@ export function createStation({ grid = params.get('grid') !== '0' } = {}) {
   scene.fog = new THREE.FogExp2(0x070a12, 0.012);
 
   const camera = new THREE.PerspectiveCamera(50, W / H, 0.1, 600);
-  camera.position.set(0, 4.5, 30);
-  camera.lookAt(0, 13, -40);
+  // Camera presets: street (locked, wide), close (low, near the strike point),
+  // hero (slow push-in down the street). ?cam=...
+  const CAMS = {
+    street: { from: [0, 4.5, 30], to: [0, 13, -40] },
+    close: { from: [7, 5, 7], to: [2, 0.8, -6] },
+    hero: { from: [-1.5, 2.2, 34], to: [0.5, 12, -40], push: [-0.5, 2.6, 18] },
+  };
+  const cam = CAMS[params.get('cam') ?? 'street'] ?? CAMS.street;
+  camera.position.set(...cam.from);
+  camera.lookAt(...cam.to);
 
   // Dim moonlight + city glow so the street reads before any flash.
   const hemi = new THREE.HemisphereLight(0x3a4a78, 0x0a0a10, 0.35);
@@ -148,9 +156,9 @@ export function createStation({ grid = params.get('grid') !== '0' } = {}) {
   scene.add(rain.mesh);
 
   // The point on the road where strikes land in our version.
-  const strikePoint = new THREE.Vector3(2.5, 0, -38);
+  const strikePoint = new THREE.Vector3(2.5, 0, -6);
 
-  return { THREE, renderer, scene, camera, hemi, moon, road, buildings, clouds, rain, strikePoint, W, H };
+  return { cam, THREE, renderer, scene, camera, hemi, moon, road, buildings, clouds, rain, strikePoint, W, H };
 }
 
 /** Runs the frame loop. In capture mode the loop is driven by window.__step. */
@@ -158,8 +166,17 @@ export function run(station, update) {
   const { renderer, scene, camera } = station;
   const render = station.render ?? (() => renderer.render(scene, camera));
   let t = 0;
+  const cam = station.cam;
+  const pushSecs = Number(params.get('push') ?? 30);
   const frame = (dt) => {
     t += dt;
+    if (cam.push) {
+      // ease the camera along from -> push over pushSecs, keeping any shake offset
+      const k = Math.min(1, t / pushSecs), e = k * k * (3 - 2 * k);
+      const prev = Math.min(1, (t - dt) / pushSecs), pe = prev * prev * (3 - 2 * prev);
+      for (let i = 0; i < 3; i++) camera.position.setComponent(i, camera.position.getComponent(i) + (cam.push[i] - cam.from[i]) * (e - pe));
+      camera.lookAt(...cam.to);
+    }
     station.rain.update(dt, camera);
     update?.(dt, t);
     render();
