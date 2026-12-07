@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lightning Lab (three.js)</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block}
+#ui{position:fixed;top:8px;left:8px;color:#cfe;font:12px/1.4 system-ui;background:#0008;padding:6px 8px;border-radius:4px}
+#ui a{color:#8cf}</style>
+<script type="importmap">
+{ "imports": { "three": "./node_modules/three/build/three.module.js",
+               "three/addons/": "./node_modules/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="ui"></div>
+<script type="module">
+import * as THREE from 'three';
+import { createStation, run, params, CAPTURE } from './src/station.js';
+
+const v = params.get('v') ?? 'ours';
+const station = createStation();
+const ui = document.getElementById('ui');
+if (CAPTURE || params.has('clean')) ui.remove();
+else ui.innerHTML = `version: <b>${v}</b> &nbsp; <a href="?v=raw-opus">opus</a> <a href="?v=raw-fable">fable</a> <a href="?v=raw-neon">neon</a> <a href="?v=raw-gpt">gpt</a> <a href="?v=ours">ours</a>`;
+
+const mod = await import(`./versions/${v}/lightning.js`);
+const fx = await mod.createLightning({
+  THREE, scene: station.scene, camera: station.camera, renderer: station.renderer,
+  strikePoint: station.strikePoint.clone(), station, params,
+});
+if (fx?.render) station.render = () => fx.render();
+window.__fx = fx;
+run(station, (dt, t) => fx?.update?.(dt, t));
+</script>
+</body>
+</html>
