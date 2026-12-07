@@ -10,7 +10,7 @@ import { buildBolt, boltMesh, strokeTimeline } from './bolt.js';
 import { createFlash } from './flash.js';
 import { createImpact } from './impact.js';
 import { createCrack } from './crack.js';
-import { thunder, renderThunderWav, loadThunder } from './thunder.js';
+import { thunder, thunderDelay, loadThunder } from './thunder.js';
 
 export const LAYERS = ['bolt', 'sky flash', 'glow', 'sparks', 'road crack', 'wet reflection', 'thunder'];
 
@@ -95,8 +95,8 @@ export function createLightning({ scene, camera, renderer, strikePoint, station,
   return {
     layers: LAYERS.slice(0, L),
     strikes: strikesForAudio,
-    /** Offline thunder track for the capture script. */
-    renderAudio: (seconds) => renderThunderWav(on(7) ? strikesForAudio : [], seconds),
+    /** When each thunder lands (seconds on the lab clock), for laying sound in a video edit. */
+    thunderTimes: () => strikesForAudio.map((s) => ({ at: s.t + thunderDelay(s.distance), distance: Math.round(s.distance), near: s.distance < 150 })),
     update(dt) {
       clock += dt;
       while (schedule.length && schedule[0].t <= clock) startStrike(schedule.shift().near);
@@ -125,7 +125,7 @@ export function createLightning({ scene, camera, renderer, strikePoint, station,
           }
         } else if (f > farFlash) { farFlash = f; boltTop ??= s.top; }
         // Thunder lands distance / 343 s after the return stroke.
-        if (on(7) && !s.thundered && t >= s.tl.contact + s.distance / 343) {
+        if (on(7) && !s.thundered && t >= s.tl.contact + thunderDelay(s.distance)) {
           s.thundered = true;
           shake = Math.max(shake, s.near ? 1 : 0.35);
           if (audio) thunder(audio, audio.currentTime, s.distance, s.near ? 1 : 0.8, sample);

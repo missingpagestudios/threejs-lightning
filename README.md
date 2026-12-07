@@ -1,6 +1,6 @@
 # three.js lightning, built up in 7 layers
 
-Real-time lightning for three.js (r185), no textures or audio files. Each layer is one small file you can read in a few minutes:
+Real-time lightning for three.js (r185). No textures, and no audio files: the repo ships silent, see Thunder sound below. Each layer is one small file you can read in a few minutes:
 
 | # | Layer | File | The trick |
 |---|-------|------|-----------|
@@ -10,7 +10,7 @@ Real-time lightning for three.js (r185), no textures or audio files. Each layer 
 | 4 | Sparks | `versions/ours/impact.js` | ~650 CPU particles with gravity and bounce, drawn as velocity streaks, cooling white to orange to red. |
 | 5 | Road crack | `versions/ours/crack.js` | A branching crack drawn into a canvas (sharp lines, blurred halo, scorch in three channels), glowing white-hot and cooling over ~2 s. Road chunks fly out. |
 | 6 | Wet road | `versions/ours/bolt.js` | The same bolt mesh mirrored under the road and drawn with `depthFunc = GreaterDepth`, so it only shows where the road is in front of it. One extra draw instead of a reflection pass. |
-| 7 | Thunder | `versions/ours/thunder.js` | Filtered noise via WebAudio, delayed by distance / 343 m/s, plus a small camera shake when it lands. |
+| 7 | Thunder | `versions/ours/thunder.js` | Timing, not sound: thunder lands distance / 343 m/s after the flash, duller with distance, plus a small camera shake. Bring your own recording (see below). |
 
 Two details that make it read as real:
 - **MAX blending on the bolt ribbon.** Additive blending stacks wherever the ribbon overlaps itself at a sharp kink, which draws bright "ladder" bars across the bolt.
@@ -23,9 +23,9 @@ npm install
 npx http-server -c-1 .
 ```
 
-Open `http://localhost:8080/?v=ours`. Click once to turn the thunder on (browsers block sound until you interact).
+Open `http://localhost:8080/?v=ours`. Click once to enable sound (browsers block audio until you interact).
 
-**Thunder sound.** The repo ships with generated thunder (filtered noise, no files) so it runs with nothing else. It's a placeholder: for a real game, drop in a recorded thunder file you have the rights to and pass it as `?thunder=sounds/your-thunder.wav` (or call `loadThunder()` + `thunder(..., sample)` yourself). The distance delay and filtering still apply. The thunder in our video is a licensed library sound and is not included here.
+**Thunder sound.** The repo ships with no sound. Drop in a thunder recording you have the rights to and pass it as `?thunder=sounds/your-thunder.wav` (or call `loadThunder()` and `thunder(...)` yourself). The distance delay and filtering are applied for you. The thunder in our video is a licensed library sound and isn't included.
 
 - `?L=1` to `?L=7` turns on layers 1 through L.
 - `?cam=street`, `?cam=close` or `?cam=hero` picks the camera.
@@ -45,6 +45,6 @@ fx.render ? fx.render() : renderer.render(scene, camera);
 
 ## Capture
 
-`tools/clip.mjs` renders deterministic video through headless Chrome (fixed 1/60 s steps, seeded random), and `tools/audio.mjs` renders the matching thunder track offline. `SPF=1` gives half-speed slow motion.
+`tools/clip.mjs` renders deterministic video through headless Chrome (fixed 1/60 s steps, seeded random); `SPF=1` gives half-speed slow motion. `tools/thunder-times.mjs` prints when each thunder lands, for laying your own sound in the edit.
 
 Made by Missing Page Studios for ORDER: MIDNIGHT. MIT license.
