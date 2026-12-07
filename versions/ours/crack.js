@@ -140,7 +140,7 @@ export function createCrack({ scene }) {
       chunk.userData.age = 0;
 
       // Steam puffs.
-      for (let i = 0; i < 40; i++) {
+      for (let i = 0; i < 16; i++) {
         const sp = new THREE.Sprite(steamMat.clone());
         sp.position.set(at.x + (rnd() - 0.5) * 5, 0.2, at.z + (rnd() - 0.5) * 5);
         sp.userData = { age: -rnd() * 0.8, life: 2.5 + rnd() * 2, vy: 0.6 + rnd() * 0.8, vx: (rnd() - 0.5) * 0.4 + 0.3, s0: 0.8 + rnd() };
@@ -191,7 +191,7 @@ export function createCrack({ scene }) {
         sp.position.x += u.vx * dt;
         const sz = u.s0 + k * 3.5;
         sp.scale.set(sz, sz, 1);
-        sp.material.opacity = Math.sin(Math.min(1, k) * Math.PI) * 0.045;
+        sp.material.opacity = Math.sin(Math.min(1, k) * Math.PI) * 0.03;
         sp.material.color.setRGB(0.5 + flash, 0.53 + flash, 0.6 + flash);
         if (k >= 1) { scene.remove(sp); sp.material.dispose(); steam.splice(i, 1); }
       }

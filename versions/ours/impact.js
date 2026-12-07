@@ -54,7 +54,7 @@ export function createImpact({ scene }) {
       }
     },
     update(dt, contactGlow) {
-      glow.material.opacity = Math.min(0.7, contactGlow * 0.5);
+      glow.material.opacity = Math.min(0.5, contactGlow * 0.35);
       glow.material.color.setRGB(0.75 + contactGlow, 0.82 + contactGlow, 1 + contactGlow);
       let heat = 0;
       for (let i = 0; i < alive; i++) {

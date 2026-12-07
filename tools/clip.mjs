@@ -13,9 +13,10 @@ await page.goto(`http://127.0.0.1:8123/index.html?v=${v}&capture=1&w=${w}&h=${h}
 await page.waitForFunction(() => window.__ready, null, { timeout: 60000 });
 if (+start > 0) await page.evaluate((n) => window.__step(n), Math.round(+start * 60));
 const canvas = page.locator('canvas');
+const SPF = Number(process.env.SPF ?? 2); // sim steps per video frame: 2 = real time, 1 = half speed
 const N = Math.round(+secs * 30);
 for (let i = 0; i < N; i++) {
-  await page.evaluate(() => window.__step(2));
+  await page.evaluate((k) => window.__step(k), SPF);
   await canvas.screenshot({ path: `${dir}/f${String(i).padStart(5, '0')}.png` });
 }
 await browser.close();

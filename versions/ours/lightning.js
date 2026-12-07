@@ -35,6 +35,7 @@ export function createLightning({ scene, camera, renderer, strikePoint, station,
   const active = [];
   const strikesForAudio = [];
 
+  if (station?.clouds) station.clouds.visible = false; // our lit cloud layer replaces the flat one
   const flash = on(2) ? createFlash({ scene, station, strikePoint }) : null;
   const impact = on(4) ? createImpact({ scene }) : null;
   const crack = on(5) ? createCrack({ scene }) : null;
@@ -45,7 +46,7 @@ export function createLightning({ scene, camera, renderer, strikePoint, station,
     composer = new EffectComposer(renderer);
     composer.setSize(size.x, size.y);
     composer.addPass(new RenderPass(scene, camera));
-    composer.addPass(new UnrealBloomPass(size, 0.55, 0.45, 1.1));
+    composer.addPass(new UnrealBloomPass(size, 0.45, 0.45, 1.1));
     composer.addPass(new OutputPass());
   }
 
@@ -68,7 +69,7 @@ export function createLightning({ scene, camera, renderer, strikePoint, station,
       power = 1;
     } else {
       const side = rnd() < 0.5 ? -1 : 1;
-      ground = new THREE.Vector3(side * (40 + rnd() * 140), 0, -650 - rnd() * 250);
+      ground = new THREE.Vector3(side * (5 + rnd() * 45), 0, -650 - rnd() * 250);
       top = ground.clone().add(new THREE.Vector3((rnd() - 0.5) * 160, 300, -50));
       power = 0.6;
     }
@@ -90,7 +91,7 @@ export function createLightning({ scene, camera, renderer, strikePoint, station,
     layers: LAYERS.slice(0, L),
     strikes: strikesForAudio,
     /** Offline thunder track for the capture script. */
-    renderAudio: (seconds) => renderThunderWav(strikesForAudio, seconds),
+    renderAudio: (seconds) => renderThunderWav(on(7) ? strikesForAudio : [], seconds),
     update(dt) {
       clock += dt;
       while (schedule.length && schedule[0].t <= clock) startStrike(schedule.shift().near);

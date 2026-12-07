@@ -73,9 +73,9 @@ export function createFlash({ scene, station, strikePoint }) {
     /** near: flash from a close strike (0..1+), far: from distant ones (sky only). */
     update(near, far, boltTop, lightPos) {
       const sky = Math.min(1.4, near + far * 0.5);
-      tmp.copy(baseBg).lerp(flashSky, Math.min(0.85, sky * 0.7));
+      tmp.copy(baseBg).lerp(flashSky, Math.min(0.6, sky * 0.55));
       scene.background.copy(tmp);
-      scene.fog.color.copy(baseFog).lerp(flashSky, Math.min(0.4, sky * 0.35));
+      scene.fog.color.copy(baseFog).lerp(flashSky, Math.min(0.28, sky * 0.25));
       station.hemi.intensity = hemiBase + near * 0.35 + far * 0.15;
       light.intensity = near * 1000;
       if (lightPos) light.position.copy(lightPos);

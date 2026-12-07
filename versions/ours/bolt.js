@@ -45,8 +45,9 @@ export function channel(a, b, rnd, levels = 7, rough = 0.32) {
 export function buildBolt(top, ground, rnd, opts = {}) {
   const leaderSpeed = opts.leaderSpeed ?? 900; // m/s, so a ~110 m channel takes ~0.12 s
   const lines = [];
-  const main = channel(top, ground, rnd, 7, 0.36);
+  const main = channel(top, ground, rnd, 8, 0.34);
   const mainLine = addLine(lines, main, 0, 1.0, 1.0, 0, leaderSpeed, false);
+  mainLine.widths = mainLine.widths.map((w, i, a) => w * (1.25 - 0.4 * (i / (a.length - 1))));
 
   const spawn = (parent, kind, maxCount, prob) => {
     let count = 0;
@@ -56,7 +57,8 @@ export function buildBolt(top, ground, rnd, opts = {}) {
       const p = parent.pts[i];
       const dir = new THREE.Vector3().subVectors(parent.pts[i + 1], parent.pts[i - 1]).normalize();
       // Fork off sideways and keep heading down.
-      const side = new THREE.Vector3(rnd() - 0.5, 0, rnd() - 0.5).normalize();
+      // Mostly sideways across the view so forks read on screen (not hidden end-on).
+      const side = new THREE.Vector3(rnd() < 0.5 ? -1 : 1, 0, (rnd() - 0.5) * 0.5).normalize();
       const ang = THREE.MathUtils.lerp(0.35, 0.9, rnd());
       const bdir = dir.clone().multiplyScalar(Math.cos(ang)).addScaledVector(side, Math.sin(ang)).normalize();
       if (bdir.y > -0.15) bdir.y = -0.15 - rnd() * 0.3;
@@ -64,15 +66,15 @@ export function buildBolt(top, ground, rnd, opts = {}) {
       const remain = p.y - ground.y;
       const len = remain * THREE.MathUtils.lerp(0.18, kind === 1 ? 0.55 : 0.3, rnd());
       const end = p.clone().addScaledVector(bdir, len);
-      const pts = channel(p, end, rnd, kind === 1 ? 5 : 4, 0.34);
-      const w = kind === 1 ? THREE.MathUtils.lerp(0.45, 0.65, rnd()) : 0.3;
-      const inten = kind === 1 ? THREE.MathUtils.lerp(0.55, 0.85, rnd()) : 0.35;
+      const pts = channel(p, end, rnd, kind === 1 ? 6 : 5, 0.34);
+      const w = kind === 1 ? THREE.MathUtils.lerp(0.55, 0.75, rnd()) : 0.4;
+      const inten = kind === 1 ? THREE.MathUtils.lerp(0.7, 0.95, rnd()) : 0.5;
       const line = addLine(lines, pts, kind, w, inten, parent.arrive[i], leaderSpeed * 0.8, true);
       count++;
-      if (kind === 1) spawn(line, 2, 3, 0.07);
+      if (kind === 1) spawn(line, 2, 3, 0.1);
     }
   };
-  spawn(mainLine, 1, 12, 0.14);
+  spawn(mainLine, 1, 7, 0.06);
   return { lines, contact: mainLine.arrive[mainLine.arrive.length - 1], top, ground };
 }
 
@@ -159,7 +161,7 @@ const frag = /* glsl */`
 `;
 
 /** Ribbon mesh for one bolt. */
-export function boltMesh(bolt, camera, renderer, { mirror = false, coreWidth = 0.22, glowWidth = 2.4 } = {}) {
+export function boltMesh(bolt, camera, renderer, { mirror = false, coreWidth = 0.42, glowWidth = 3.4 } = {}) {
   const P = [], PR = [], NX = [], S = [], W = [], I = [], A = [], K = [], idx = [];
   let base = 0;
   for (const line of bolt.lines) {
@@ -196,7 +198,7 @@ export function boltMesh(bolt, camera, renderer, { mirror = false, coreWidth = 0
     uniforms: {
       uCoreWidth: { value: coreWidth },
       uGlowWidth: { value: glowWidth },
-      uMinPx: { value: 2.2 },
+      uMinPx: { value: 3.0 },
       uPxScale: { value: 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / size.y },
       uMirror: { value: mirror ? 1 : 0 },
       uLeader: { value: 0 },
@@ -206,7 +208,12 @@ export function boltMesh(bolt, camera, renderer, { mirror = false, coreWidth = 0
       uGlowColor: { value: new THREE.Color(0.55, 0.68, 1.0) },
     },
     transparent: true,
-    blending: THREE.AdditiveBlending,
+    // MAX blending, not additive: where the ribbon overlaps itself at sharp
+    // kinks, additive would stack into bright cross-bars ("ladder" artefacts).
+    blending: THREE.CustomBlending,
+    blendEquation: THREE.MaxEquation,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneFactor,
     depthWrite: false,
     side: THREE.DoubleSide,
   });
@@ -250,8 +257,8 @@ export function strokeTimeline(contact, rnd, power = 1) {
     // Main channel: each stroke, plus a dull afterglow that hangs on.
     main: (t) => env(t, 1) * 1.6 + (t > contact ? 0.08 * power * Math.exp(-(t - contact) / 0.35) : 0),
     // Branches only carry the first return stroke.
-    branch: (t) => (t < contact ? 0 : 1.3 * power * Math.exp(-(t - contact) / 0.05)),
-    flash: (t) => Math.min(1.2, env(t, 3.2)),
+    branch: (t) => (t < contact ? 0 : Math.max(1.3 * power * Math.exp(-(t - contact) / 0.12), env(t, 1.3) * 0.9)),
+    flash: (t) => Math.min(1.0, env(t, 3.2)),
     done: (t) => t > end,
   };
 }
