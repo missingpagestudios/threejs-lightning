@@ -1,14 +1,14 @@
 {
-  "name": "lightning-lab",
+  "name": "threejs-lightning",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Layered night lightning for three.js: bolt, flash, sparks, road crack, wet-road reflection.",
+  "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "npx http-server -c-1 ."
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "repository": "github:missingpagestudios/threejs-lightning",
+  "keywords": ["threejs", "lightning", "vfx", "webgl"],
+  "license": "MIT",
   "dependencies": {
     "three": "^0.185.1"
   },
