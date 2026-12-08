@@ -1,5 +1,7 @@
 # three.js lightning, built up in 7 layers
 
+![Lightning in ORDER: MIDNIGHT](docs/in-game.jpg)
+
 Real-time lightning for three.js (r185). No textures, and no audio files: the repo ships silent, see Thunder sound below. Each layer is one small file you can read in a few minutes:
 
 | # | Layer | File | The trick |
